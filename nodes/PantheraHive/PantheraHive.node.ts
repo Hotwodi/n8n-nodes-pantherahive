@@ -6,6 +6,7 @@ import {
   INodeTypeDescription,
   JsonObject,
   NodeApiError,
+  NodeConnectionTypes,
   NodeOperationError,
 } from 'n8n-workflow';
 
@@ -13,17 +14,21 @@ export class PantheraHive implements INodeType {
   description: INodeTypeDescription = {
     displayName: 'PantheraHive',
     name: 'pantheraHive',
-    icon: 'file:pantherahive.svg',
+    icon: {
+      light: 'file:pantherahive.light.svg',
+      dark: 'file:pantherahive.dark.svg',
+    },
     group: ['transform'],
     version: 1,
+    usableAsTool: true,
     subtitle: '={{$parameter["operation"] + " " + $parameter["resource"]}}',
     description:
       'Automate AI workflows, manage user wallets, and run AI models using the PantheraHive platform',
     defaults: {
       name: 'PantheraHive',
     },
-    inputs: ['main'],
-    outputs: ['main'],
+    inputs: [NodeConnectionTypes.Main],
+    outputs: [NodeConnectionTypes.Main],
     credentials: [
       {
         name: 'pantheraHiveApi',
@@ -185,12 +190,21 @@ export class PantheraHive implements INodeType {
         placeholder: '507f1f77bcf86cd799439011',
       },
       {
-        displayName: 'Initial Balance',
-        name: 'initialBalance',
-        type: 'number',
+        displayName: 'Additional Fields',
+        name: 'createOptions',
+        type: 'collection',
+        placeholder: 'Add Field',
         displayOptions: { show: { resource: ['wallet'], operation: ['create'] } },
-        default: 0,
-        description: 'Starting credit balance for the new wallet (default 0)',
+        default: {},
+        options: [
+          {
+            displayName: 'Initial Balance',
+            name: 'initialBalance',
+            type: 'number',
+            default: 0,
+            description: 'Starting credit balance for the new wallet (default 0)',
+          },
+        ],
       },
 
       // ════════════════════════════════════════════════════════════════════════
@@ -217,20 +231,28 @@ export class PantheraHive implements INodeType {
         typeOptions: { minValue: 1 },
       },
       {
-        displayName: 'Workflow ID',
-        name: 'deductWorkflowId',
-        type: 'string',
+        displayName: 'Additional Fields',
+        name: 'deductOptions',
+        type: 'collection',
+        placeholder: 'Add Field',
         displayOptions: { show: { resource: ['wallet'], operation: ['deduct'] } },
-        default: '',
-        description: 'Workflow ID that triggered this deduction — used for audit trail',
-      },
-      {
-        displayName: 'Reason',
-        name: 'deductReason',
-        type: 'string',
-        displayOptions: { show: { resource: ['wallet'], operation: ['deduct'] } },
-        default: '',
-        description: 'Optional human-readable reason for this deduction',
+        default: {},
+        options: [
+          {
+            displayName: 'Workflow ID',
+            name: 'deductWorkflowId',
+            type: 'string',
+            default: '',
+            description: 'Workflow ID that triggered this deduction — used for audit trail',
+          },
+          {
+            displayName: 'Reason',
+            name: 'deductReason',
+            type: 'string',
+            default: '',
+            description: 'Optional human-readable reason for this deduction',
+          },
+        ],
       },
 
       // ════════════════════════════════════════════════════════════════════════
@@ -247,21 +269,31 @@ export class PantheraHive implements INodeType {
         placeholder: 'wf_seo_audit_v2',
       },
       {
-        displayName: 'User ID',
-        name: 'executeUserId',
-        type: 'string',
+        displayName: 'Additional Fields',
+        name: 'executeOptions',
+        type: 'collection',
+        placeholder: 'Add Field',
         displayOptions: { show: { resource: ['workflow'], operation: ['execute'] } },
-        default: '',
-        description: 'The user on whose behalf to run the workflow (for credit tracking)',
+        default: {},
+        options: [
+          {
+            displayName: 'User ID',
+            name: 'executeUserId',
+            type: 'string',
+            default: '',
+            description: 'The user on whose behalf to run the workflow (for credit tracking)',
+          },
+        ],
       },
       {
         displayName: 'Inputs',
         name: 'inputs',
         type: 'json',
+        required: true,
         displayOptions: { show: { resource: ['workflow'], operation: ['execute'] } },
         default: '{}',
         description:
-          'JSON object of input parameters to pass to the workflow. Example: {"url":"https://example.com"}',
+          'JSON object of input parameters to pass to the workflow. Example: {"targetURL":"https://example.com"}.',
         typeOptions: { rows: 4 },
       },
 
@@ -293,43 +325,49 @@ export class PantheraHive implements INodeType {
         placeholder: 'Write a product description for a noise-cancelling headphone...',
       },
       {
-        displayName: 'Model',
-        name: 'model',
-        type: 'options',
+        displayName: 'Additional Fields',
+        name: 'modelOptions',
+        type: 'collection',
+        placeholder: 'Add Field',
         displayOptions: { show: { resource: ['model'], operation: ['run'] } },
+        default: {},
         options: [
-          { name: 'Default (Platform Choice)', value: 'default' },
-          { name: 'Gemini 2.5 Pro', value: 'gemini-2.5-pro' },
-          { name: 'Gemini 2.0 Flash', value: 'gemini-2.0-flash' },
+          {
+            displayName: 'Model',
+            name: 'model',
+            type: 'options',
+            options: [
+              { name: 'Default (Platform Choice)', value: 'default' },
+              { name: 'Gemini 2.5 Pro', value: 'gemini-2.5-pro' },
+              { name: 'Gemini 2.0 Flash', value: 'gemini-2.0-flash' },
+            ],
+            default: 'default',
+            description: 'The AI model to use for this task',
+          },
+          {
+            displayName: 'System Prompt',
+            name: 'systemPrompt',
+            type: 'string',
+            default: '',
+            description: 'Optional system/context prompt prepended before the user prompt',
+            typeOptions: { rows: 3 },
+          },
+          {
+            displayName: 'Max Tokens',
+            name: 'maxTokens',
+            type: 'number',
+            default: 2048,
+            description: 'Maximum number of tokens to generate (1–8192)',
+            typeOptions: { minValue: 1, maxValue: 8192 },
+          },
+          {
+            displayName: 'User ID',
+            name: 'modelUserId',
+            type: 'string',
+            default: '',
+            description: 'Optional user ID for credit tracking and audit',
+          },
         ],
-        default: 'default',
-        description: 'The AI model to use for this task',
-      },
-      {
-        displayName: 'System Prompt',
-        name: 'systemPrompt',
-        type: 'string',
-        displayOptions: { show: { resource: ['model'], operation: ['run'] } },
-        default: '',
-        description: 'Optional system/context prompt prepended before the user prompt',
-        typeOptions: { rows: 3 },
-      },
-      {
-        displayName: 'Max Tokens',
-        name: 'maxTokens',
-        type: 'number',
-        displayOptions: { show: { resource: ['model'], operation: ['run'] } },
-        default: 2048,
-        description: 'Maximum number of tokens to generate (1–8192)',
-        typeOptions: { minValue: 1, maxValue: 8192 },
-      },
-      {
-        displayName: 'User ID',
-        name: 'modelUserId',
-        type: 'string',
-        displayOptions: { show: { resource: ['model'], operation: ['run'] } },
-        default: '',
-        description: 'Optional user ID for credit tracking and audit',
       },
     ],
   };
@@ -373,7 +411,8 @@ export class PantheraHive implements INodeType {
         // ── Wallet: Create ─────────────────────────────────────────────────
         else if (resource === 'wallet' && operation === 'create') {
           const userId = this.getNodeParameter('walletCreateUserId', i) as string;
-          const initialBalance = this.getNodeParameter('initialBalance', i) as number;
+          const createOptions = this.getNodeParameter('createOptions', i, {}) as IDataObject;
+          const initialBalance = (createOptions.initialBalance as number | undefined) ?? 0;
           if (!userId) throw new NodeOperationError(this.getNode(), 'User ID is required', { itemIndex: i });
 
           responseData = (await this.helpers.httpRequestWithAuthentication.call(this, 'pantheraHiveApi', {
@@ -388,8 +427,9 @@ export class PantheraHive implements INodeType {
         else if (resource === 'wallet' && operation === 'deduct') {
           const userId = this.getNodeParameter('deductUserId', i) as string;
           const amount = this.getNodeParameter('amount', i) as number;
-          const workflowId = this.getNodeParameter('deductWorkflowId', i) as string;
-          const reason = this.getNodeParameter('deductReason', i) as string;
+          const deductOptions = this.getNodeParameter('deductOptions', i, {}) as IDataObject;
+          const workflowId = (deductOptions.deductWorkflowId as string | undefined) ?? '';
+          const reason = (deductOptions.deductReason as string | undefined) ?? '';
 
           if (!userId) throw new NodeOperationError(this.getNode(), 'User ID is required', { itemIndex: i });
           if (!amount || amount < 1) throw new NodeOperationError(this.getNode(), 'Credits to deduct must be at least 1', { itemIndex: i });
@@ -405,7 +445,8 @@ export class PantheraHive implements INodeType {
         // ── Workflow: Execute ──────────────────────────────────────────────
         else if (resource === 'workflow' && operation === 'execute') {
           const workflowId = this.getNodeParameter('workflowId', i) as string;
-          const userId = this.getNodeParameter('executeUserId', i) as string;
+          const executeOptions = this.getNodeParameter('executeOptions', i, {}) as IDataObject;
+          const userId = (executeOptions.executeUserId as string | undefined) ?? '';
           const inputsStr = this.getNodeParameter('inputs', i) as string;
 
           if (!workflowId) throw new NodeOperationError(this.getNode(), 'Workflow ID is required', { itemIndex: i });
@@ -440,10 +481,11 @@ export class PantheraHive implements INodeType {
         // ── Model: Run AI Task ─────────────────────────────────────────────
         else if (resource === 'model' && operation === 'run') {
           const prompt = this.getNodeParameter('prompt', i) as string;
-          const model = this.getNodeParameter('model', i) as string;
-          const systemPrompt = this.getNodeParameter('systemPrompt', i) as string;
-          const maxTokens = this.getNodeParameter('maxTokens', i) as number;
-          const userId = this.getNodeParameter('modelUserId', i) as string;
+          const modelOptions = this.getNodeParameter('modelOptions', i, {}) as IDataObject;
+          const model = (modelOptions.model as string | undefined) ?? 'default';
+          const systemPrompt = (modelOptions.systemPrompt as string | undefined) ?? '';
+          const maxTokens = (modelOptions.maxTokens as number | undefined) ?? 2048;
+          const userId = (modelOptions.modelUserId as string | undefined) ?? '';
 
           if (!prompt) throw new NodeOperationError(this.getNode(), 'Prompt is required', { itemIndex: i });
 
@@ -488,16 +530,18 @@ export class PantheraHive implements INodeType {
 
         // Surface structured API error messages
         if (err.response?.body) {
+          let body: { error?: string } | undefined;
           try {
-            const body = JSON.parse(err.response.body);
-            if (body.error) {
-              throw new NodeApiError(this.getNode(), error as JsonObject, {
-                message: `PantheraHive: ${body.error}`,
-                description: `Resource: ${resource}, Operation: ${operation}`,
-              });
-            }
-          } catch (_parseErr) {
-            // fall through
+            body = JSON.parse(err.response.body) as { error?: string };
+          } catch {
+            body = undefined;
+          }
+
+          if (body?.error) {
+            throw new NodeApiError(this.getNode(), error as JsonObject, {
+              message: `PantheraHive: ${body.error}`,
+              description: `Resource: ${resource}, Operation: ${operation}`,
+            });
           }
         }
 

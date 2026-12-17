@@ -8,6 +8,10 @@ import {
 export class PantheraHiveApi implements ICredentialType {
   name = 'pantheraHiveApi';
   displayName = 'PantheraHive API';
+  icon: ICredentialType['icon'] = {
+    light: 'file:pantherahive.light.svg',
+    dark: 'file:pantherahive.dark.svg',
+  };
   documentationUrl = 'https://pantherahive.com/docs/api';
   properties: INodeProperties[] = [
     {
